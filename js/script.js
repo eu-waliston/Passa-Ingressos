@@ -51,6 +51,20 @@ const GRADS = [
 ];
 const STATUS_LABEL = { published: 'Publicado', pending: 'Pendente', draft: 'Rascunho', archived: 'Arquivado' };
 
+const EVENT_COVERS = {
+    Música: 'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1200&q=85',
+    Tecnologia: 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1200&q=85',
+    Teatro: 'https://images.unsplash.com/photo-1503095396549-807759245b35?auto=format&fit=crop&w=1200&q=85',
+    Esporte: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1200&q=85',
+    Gastronomia: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1200&q=85',
+    Curso: 'https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=1200&q=85',
+    default: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1200&q=85'
+};
+function eventImage(ev) {
+    return EVENT_COVERS[ev?.cat] || EVENT_COVERS.default;
+}
+
+
 const DEFAULT_SETTINGS = {
     platformName: 'Passa Ingressos',
     feePct: 8,
@@ -247,7 +261,7 @@ const cartTotal = () => cartItems().reduce((a, i) => a + i.price * i.qty, 0);
 /* ------------------------- tema ------------------------- */
 (function initTheme() {
     const saved = localStorage.getItem('passa.theme');
-    const dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const dark = saved ? saved === 'dark' : false;
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 })();
 
@@ -271,6 +285,8 @@ function render() {
     const { parts, page, arg } = parseHash();
     const adminPage = page === 'admin';
     document.body.classList.toggle('admin-mode', adminPage);
+    document.body.classList.toggle('public-mode', !adminPage);
+    document.body.classList.toggle('home-mode', !adminPage && page === 'eventos');
 
     if (adminPage) { renderAdmin(parts.slice(1)); return; }
 
@@ -297,11 +313,11 @@ function renderHeader(page) {
     const dark = document.documentElement.dataset.theme === 'dark';
     $('#hdr').innerHTML = `
     <div class="nav">
-      <a class="logo" href="#/eventos">${SVG_TICKET} ${esc(db.settings.platformName)}</a>
+      <a class="logo" href="#/eventos" aria-label="${esc(db.settings.platformName)} - página inicial">${SVG_TICKET}<span class="brand-copy"><strong>${esc(db.settings.platformName)}</strong><small>Encontre. Viva. Compartilhe.</small></span></a>
       <nav>
         <a class="${on('eventos') || on('evento')}" href="#/eventos">Eventos</a>
         <a class="${on('ingressos')}" href="#/ingressos">Meus ingressos</a>
-        <a class="${on('organizador')}" href="#/organizador">Organizador</a>
+        <a class="${on('organizador')}" href="#/organizador">Organizar evento</a>
         ${u?.role === 'admin' ? `<a class="${on('admin')}" href="#/admin">Admin</a>` : ''}
       </nav>
       <div class="navright">
@@ -341,11 +357,11 @@ function viewHome() {
            <a href="#" data-act="dismissAnn">Fechar</a></div>` : ''}
 
     <section class="hero">
-      <span class="pill">Ingressos online, simples e seguros</span>
-      <h1>Viva experiências inesquecíveis</h1>
-      <p>Encontre e compre ingressos para shows, festivais, teatro, cursos e muito mais — tudo em poucos cliques.</p>
+      <span class="pill">DESCUBRA&nbsp; · &nbsp;ESCOLHA&nbsp; · &nbsp;VIVA</span>
+      <h1>O próximo grande momento <span>começa aqui.</span></h1>
+      <p>De encontros intimistas a grandes festivais: descubra experiências que merecem entrar para a sua história.</p>
       <div class="search">
-        <input id="q" type="search" placeholder="Buscar por evento, cidade ou local…" value="${esc(F.q)}" aria-label="Buscar eventos">
+        <input id="q" type="search" placeholder="Busque por evento, cidade ou local..." value="${esc(F.q)}" aria-label="Buscar eventos">
       </div>
       <div class="hstats">
         <div><b>${pubs.length}</b><span>eventos ativos</span></div>
@@ -356,7 +372,7 @@ function viewHome() {
 
     ${feat ? `
       <a class="feat" href="#/evento/${feat.id}">
-        <div class="feat-cover" style="background:linear-gradient(135deg,${feat.grad})">${feat.emoji}</div>
+        <div class="feat-cover" role="img" aria-label="Imagem ilustrativa de ${esc(feat.cat)}" style="background:linear-gradient(135deg,${feat.grad});background-image:linear-gradient(180deg,rgba(17,18,35,.04),rgba(17,18,35,.62)),url('${eventImage(feat)}');background-size:cover;background-position:center">${feat.emoji}</div>
         <div class="feat-body">
           <span class="badge plain">⭐ Evento em destaque</span>
           <h2>${esc(feat.title)}</h2>
@@ -365,6 +381,10 @@ function viewHome() {
         </div>
       </a>` : ''}
 
+    <div class="section-heading">
+      <div><span class="eyebrow">UMA EXPERIÊNCIA COMEÇA PELA DESCOBERTA</span><h2>Encontre seu próximo evento</h2><p>Boas histórias começam com um ingresso.</p></div>
+      <span class="results-kicker">${pubs.length} experiências para descobrir</span>
+    </div>
     <div class="toolbar">
       <div class="chips" id="cats">
         ${cats.map(c => `<span class="chip ${c === F.cat ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</span>`).join('')}
@@ -421,8 +441,8 @@ function drawGrid() {
         return `
       <article class="card ev" onclick="location.hash='#/evento/${e.id}'" tabindex="0" role="link"
         onkeydown="if(event.key==='Enter')location.hash='#/evento/${e.id}'">
-        <div class="cover" style="background:linear-gradient(135deg,${e.grad})">
-          <div class="dt"><small>${mon}</small>${day}</div>${e.emoji}
+        <div class="cover" role="img" aria-label="Imagem ilustrativa de ${esc(e.cat)}" style="background-image:linear-gradient(180deg,rgba(17,18,35,.02),rgba(17,18,35,.38)),url('${eventImage(e)}');background-size:cover;background-position:center">
+          <div class="dt"><small>${mon}</small>${day}</div><span class="cover-emoji">${e.emoji}</span>
         </div>
         <div class="body">
           <span class="tag">${esc(e.cat)}</span>
@@ -460,7 +480,7 @@ function viewEvent(id) {
     ${maintenance
             ? `<div class="banner warn">🔧 ${esc(db.settings.maintenanceMsg)}</div>` : ''}
 
-    <section class="ev-hero" style="background:linear-gradient(135deg,${ev.grad})">
+    <section class="ev-hero" style="background:linear-gradient(135deg,${ev.grad});background-image:linear-gradient(90deg,rgba(17,18,35,.88),rgba(17,18,35,.30)),url('${eventImage(ev)}');background-size:cover;background-position:center">
       <div class="ev-emoji">${ev.emoji}</div>
       <div>
         <span class="badge">${esc(ev.cat)}</span>
