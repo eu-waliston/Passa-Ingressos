@@ -2206,6 +2206,15 @@ function handleRoleChange(sel) {
 }
 
 /* ------------------------- listeners globais ------------------------- */
+// O header e o conteúdo são irmãos no DOM. O listener do #app não recebe
+// cliques originados em #hdr, então ações globais do cabeçalho precisam
+// ser delegadas pelo próprio contêiner persistente do header.
+$('#hdr').addEventListener('click', e => {
+    const el = e.target.closest('[data-act]');
+    if (!el || el.tagName === 'SELECT') return;
+    handleAct(el.dataset.act, el);
+});
+
 $('#app').addEventListener('click', e => {
     const el = e.target.closest('[data-act]');
     if (!el) return;
