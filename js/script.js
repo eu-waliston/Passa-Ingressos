@@ -356,7 +356,7 @@ function viewHome() {
             ? `<div class="banner info">📣 ${esc(db.settings.announcement)}
            <a href="#" data-act="dismissAnn">Fechar</a></div>` : ''}
 
-    <section class="hero">
+    <section class="hero hero-premium">
       <span class="pill">DESCUBRA&nbsp; · &nbsp;ESCOLHA&nbsp; · &nbsp;VIVA</span>
       <h1>O próximo grande momento <span>começa aqui.</span></h1>
       <p>De encontros intimistas a grandes festivais: descubra experiências que merecem entrar para a sua história.</p>
