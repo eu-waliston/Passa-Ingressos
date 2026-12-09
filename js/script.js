@@ -269,7 +269,12 @@ function toggleTheme() {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     localStorage.setItem('passa.theme', next);
-    $$('[data-act="theme"]').forEach(b => b.textContent = next === 'dark' ? '☀️' : '🌙');
+    $$('[data-act="theme"]').forEach(b => {
+        b.textContent = next === 'dark' ? '☀️' : '🌙';
+        b.setAttribute('aria-label', next === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro');
+        b.setAttribute('title', next === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro');
+        b.setAttribute('aria-pressed', String(next === 'dark'));
+    });
 }
 
 /* ------------------------- rotas ------------------------- */
@@ -284,6 +289,7 @@ function go(h) { if (location.hash === h) render(); else location.hash = h; }
 function render() {
     const { parts, page, arg } = parseHash();
     const adminPage = page === 'admin';
+    document.body.classList.add('premium-mode');
     document.body.classList.toggle('admin-mode', adminPage);
     document.body.classList.toggle('public-mode', !adminPage);
     document.body.classList.toggle('home-mode', !adminPage && page === 'eventos');
@@ -321,7 +327,7 @@ function renderHeader(page) {
         ${u?.role === 'admin' ? `<a class="${on('admin')}" href="#/admin">Admin</a>` : ''}
       </nav>
       <div class="navright">
-        <button class="iconbtn" data-act="theme" title="Alternar tema" aria-label="Alternar tema">${dark ? '☀️' : '🌙'}</button>
+        <button class="iconbtn" data-act="theme" title="${dark ? 'Ativar tema claro' : 'Ativar tema escuro'}" aria-label="${dark ? 'Ativar tema claro' : 'Ativar tema escuro'}" aria-pressed="${dark}">${dark ? '☀️' : '🌙'}</button>
         ${u
             ? `<div class="userchip"><span class="avatar">${esc((u.name.trim()[0] || '?').toUpperCase())}</span>
                <span class="uname">${esc(u.name.split(' ')[0])}</span></div>
@@ -1111,7 +1117,22 @@ function viewAuth() {
 
     const draw = () => {
         $('#app').innerHTML = `
-      <div class="authwrap">
+      <div class="auth-layout">
+        <aside class="auth-aside">
+          <a class="auth-brand" href="#/eventos">${SVG_TICKET}<span><b>Passa Ingressos</b><small>Encontre. Viva. Compartilhe.</small></span></a>
+          <div class="auth-aside-copy">
+            <span class="eyebrow">ENTRE PARA A EXPERIÊNCIA</span>
+            <h2>Momentos especiais merecem um lugar na sua agenda.</h2>
+            <p>Entre na sua conta para acompanhar pedidos, acessar seus ingressos digitais e descobrir novos eventos.</p>
+            <ul>
+              <li>Ingressos digitais sempre à mão</li>
+              <li>Pedidos organizados em um só lugar</li>
+              <li>Uma experiência simples do início ao fim</li>
+            </ul>
+          </div>
+          <span class="auth-aside-note">Sua próxima história começa com um ingresso.</span>
+        </aside>
+        <div class="authwrap">
         <div class="card authcard">
           <h1>${mode === 'login' ? 'Entrar' : 'Criar conta'}</h1>
           <p class="mut">${mode === 'login'
@@ -1139,6 +1160,7 @@ function viewAuth() {
               <b>ana@cliente.com</b> / <b>cliente123</b> (cliente)<br>
               <button type="button" class="btn ghost sm" id="demoBtn" style="margin-top:8px">Entrar como admin</button>
             </div>` : ''}
+        </div>
         </div>
       </div>`;
 
@@ -1210,12 +1232,20 @@ function renderAdmin(rest) {
     const u = currentUser();
     if (!u || u.role !== 'admin') {
         redirectAfterAuth = '#/admin';
+        const dark = document.documentElement.dataset.theme === 'dark';
         $('#app').innerHTML = `
-      <div class="empty" style="max-width:520px;margin:60px auto">
-        <h3>Área administrativa</h3>
-        <p>Entre com uma conta de administrador para acessar o painel.</p>
-        <a class="btn" href="#/entrar">Entrar</a>
-        <div style="margin-top:14px"><a class="btn ghost" href="#/eventos">Voltar ao site</a></div>
+      <div class="admin-gate">
+        <div class="admin-gate-card card">
+          <div class="admin-gate-mark">${SVG_TICKET}</div>
+          <span class="eyebrow">PASSA INGRESSOS · CONTROLE</span>
+          <h1>Área administrativa</h1>
+          <p class="mut">Entre com uma conta de administrador para gerenciar eventos, pedidos e usuários.</p>
+          <div class="row-actions">
+            <a class="btn" href="#/entrar">Entrar</a>
+            <a class="btn ghost" href="#/eventos">Voltar ao site</a>
+            <button class="iconbtn" data-act="theme" title="${dark ? 'Ativar tema claro' : 'Ativar tema escuro'}" aria-label="${dark ? 'Ativar tema claro' : 'Ativar tema escuro'}" aria-pressed="${dark}">${dark ? '☀️' : '🌙'}</button>
+          </div>
+        </div>
       </div>`;
         return;
     }
@@ -1246,7 +1276,7 @@ function adminShell(content, active) {
     return `
     <div class="adm">
       <aside class="adm-side">
-        <a class="logo" href="#/admin">${SVG_TICKET} ${esc(db.settings.platformName)}</a>
+        <a class="logo admin-brand" href="#/admin">${SVG_TICKET}<span><b>${esc(db.settings.platformName)}</b><small>PAINEL DE CONTROLE</small></span></a>
         <nav>
           ${link('#/admin', 'dash', '📊', 'Visão geral')}
           ${link('#/admin/eventos', 'eventos', '🎫', 'Eventos')}
@@ -1263,7 +1293,7 @@ function adminShell(content, active) {
             </div>
           </div>
           <div style="display:flex;gap:8px">
-            <button class="iconbtn" data-act="theme" title="Alternar tema">${document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'}</button>
+            <button class="iconbtn" data-act="theme" title="${document.documentElement.dataset.theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'}" aria-label="${document.documentElement.dataset.theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'}" aria-pressed="${document.documentElement.dataset.theme === 'dark'}">${document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'}</button>
             <button class="btn ghost sm" data-act="logout">Sair</button>
           </div>
           <a class="btn ghost sm" href="#/eventos">← Ver site</a>
